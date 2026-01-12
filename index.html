@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>카톡 포렌식: 채팅방의 진실 분석기</title>
+    <style>
+        :root {
+            --bg-color: #000;
+            --term-green: #00ff00;
+            --term-gray: #333;
+            --alert-red: #ff0000;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--term-green);
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+        
+        /* Grid Layout */
+        .wrapper {
+            display: grid;
+            grid-template-columns: 1fr 600px 1fr;
+            gap: 10px;
+            width: 100%;
+            max-width: 1400px;
+            margin-top: 10px;
+        }
+        .ad-v { /* Vertical Ads */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 60px;
+        }
+        .ad-h { /* Horizontal Ads */
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            margin: 15px 0;
+            background: #111;
+            padding: 10px 0;
+        }
+
+        /* Content Box */
+        .terminal-box {
+            background: #0a0a0a;
+            border: 2px solid var(--term-green);
+            padding: 20px;
+            min-height: 700px;
+            position: relative;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            border-bottom: 1px dashed var(--term-green);
+            padding-bottom: 15px;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+        }
+
+        /* Buttons & Inputs */
+        .cmd-btn {
+            background: black;
+            border: 1px solid var(--term-green);
+            color: var(--term-green);
+            padding: 15px;
+            width: 100%;
+            margin: 10px 0;
+            cursor: pointer;
+            text-align: left;
+            transition: 0.3s;
+            font-weight: bold;
+        }
+        .cmd-btn:hover {
+            background: var(--term-green);
+            color: black;
+        }
+        .cmd-btn::before { content: "> "; }
+
+        /* Progress Bar */
+        .scan-line {
+            width: 100%;
+            height: 5px;
+            background: #222;
+            margin-bottom: 20px;
+        }
+        .scan-progress {
+            height: 100%;
+            background: var(--term-green);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Result Graph */
+        .stat-row { margin: 15px 0; }
+        .stat-label { font-size: 0.8rem; display: flex; justify-content: space-between; }
+        .stat-bar-bg { width: 100%; background: #222; height: 15px; margin-top: 5px; }
+        .stat-bar-fill { height: 100%; background: var(--alert-red); width: 0%; transition: width 1s; }
+
+        .typing-effect {
+            border-right: 2px solid var(--term-green);
+            white-space: nowrap;
+            overflow: hidden;
+            animation: blink 0.75s step-end infinite;
+        }
+        @keyframes blink { 50% { border-color: transparent; } }
+        
+        .legal-notice {
+            font-size: 0.7rem;
+            color: #555;
+            margin-top: 40px;
+            text-align: center;
+            border-top: 1px solid #222;
+            padding-top: 10px;
+        }
+
+        @media (max-width: 800px) {
+            .wrapper { grid-template-columns: 1fr; }
+            .ad-v { display: none; } /* Mobile: Hide side ads */
+            .terminal-box { width: 90%; margin: 0 auto; border-width: 1px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ad-h">
+        <iframe src="https://coupa.ng/clfLfQ" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" browsingtopics></iframe>
+    </div>
+
+    <div class="wrapper">
+        <div class="ad-v">
+            <script src="https://ads-partners.coupang.com/g.js"></script>
+            <script> new PartnersCoupang.G({"id":934700,"trackingCode":"AF6743075","subId":null,"template":"carousel","width":"150","height":"400"}); </script>
+        </div>
+
+        <div class="terminal-box">
+            <div id="screen-intro">
+                <h1>[KAKAO_DATA_FORENSIC]</h1>
+                <p>System Ready...</p>
+                <p class="typing-effect">남친과의 채팅방을 분석하시겠습니까?</p>
+                <br>
+                <button class="cmd-btn" onclick="startScan()">[Y] 분석 시작 (Start Analysis)</button>
+                <p style="color:#555; font-size:0.8rem;">* 데이터는 서버에 저장되지 않으며, 패턴만 분석합니다.</p>
+            </div>
+
+            <div id="screen-quiz" style="display:none;">
+                <div class="scan-line"><div class="scan-progress" id="progressBar"></div></div>
+                <h2 id="q-text" style="font-size: 1.1rem; margin-bottom: 30px; min-height: 60px;"></h2>
+                <div id="opt-container"></div>
+                
+                <div style="margin-top:30px; text-align:center; opacity: 0.6;">
+                    <iframe src="https://coupa.ng/clfLfQ" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" browsingtopics></iframe>
+                </div>
+            </div>
+
+            <div id="screen-result" style="display:none;">
+                <h1 style="color:var(--alert-red);">ANALYSIS COMPLETE</h1>
+                <h3 id="r-type"></h3>
+                <p id="r-desc" style="font-size:0.9rem; line-height:1.6;"></p>
+                
+                <div class="stat-row">
+                    <div class="stat-label"><span>Apathy Level (무관심도)</span><span id="score-apathy">0%</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-apathy"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>Deception Level (거짓말 확률)</span><span id="score-lie">0%</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-lie"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>Affection Level (애정도)</span><span id="score-love">0%</span></div>
+                    <div class="stat-bar-bg"><div class="stat-bar-fill" id="bar-love" style="background:#00ccff;"></div></div>
+                </div>
+
+                <br>
+                <button class="cmd-btn" onclick="location.reload()">[R] 시스템 재가동 (Restart)</button>
+                
+                <div class="legal-notice">
+                    이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.<br>
+                    본 테스트 결과는 카카오톡 패턴 분석 알고리즘에 기반하나 100% 정확성을 보장하지 않습니다.
+                </div>
+            </div>
+        </div>
+
+        <div class="ad-v">
+            <iframe src="https://coupa.ng/clfLfQ" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" browsingtopics></iframe>
+        </div>
+    </div>
+
+    <div class="ad-h">
+        <script src="https://ads-partners.coupang.com/g.js"></script>
+        <script> new PartnersCoupang.G({"id":934700,"trackingCode":"AF6743075","subId":null,"template":"carousel","width":"680","height":"140"}); </script>
+    </div>
+
+    <script>
+        const qData = [
+            {
+                q: "1. 채팅방 검색창에 '미안'을 검색했을 때 결과 개수는?",
+                o: [
+                    {t: "0~5개 (거의 없다)", s: 'love'},
+                    {t: "10~30개 (종종 싸운다)", s: 'norm'},
+                    {t: "50개 이상 (습관성 사과)", s: 'lie'},
+                    {t: "내가 한 사과가 더 많다", s: 'apathy'}
+                ]
+            },
+            {
+                q: "2. 'ㅋㅋㅋ'를 검색했을 때 누가 더 많이 웃었는가?",
+                o: [
+                    {t: "비슷하다 (티키타카 좋음)", s: 'love'},
+                    {t: "내가 훨씬 많다 (나만 즐거움)", s: 'apathy'},
+                    {t: "그가 훨씬 많다 (내가 차가움)", s: 'norm'},
+                    {t: "둘 다 거의 안 웃는다", s: 'apathy'}
+                ]
+            },
+            {
+                q: "3. '바빠' 또는 '나중에' 검색 시 주로 나오는 시간대는?",
+                o: [
+                    {t: "업무 시간 (9to6)", s: 'norm'},
+                    {t: "저녁/밤 시간대 (회피)", s: 'lie'},
+                    {t: "주말 (수상함)", s: 'lie'},
+                    {t: "거의 검색되지 않는다", s: 'love'}
+                ]
+            },
+            {
+                q: "4. '사랑해'를 검색했을 때 최근 날짜는?",
+                o: [
+                    {t: "오늘 또는 어제", s: 'love'},
+                    {t: "일주일 이내", s: 'norm'},
+                    {t: "한 달 전...", s: 'apathy'},
+                    {t: "검색 결과 없음", s: 'apathy'}
+                ]
+            },
+            {
+                q: "5. '피곤' 또는 '졸려' 키워드의 빈도는?",
+                o: [
+                    {t: "만나자는 말만 하면 나온다", s: 'apathy'},
+                    {t: "진짜 야근할 때만 쓴다", s: 'norm'},
+                    {t: "매일 입에 달고 산다", s: 'apathy'},
+                    {t: "거의 쓰지 않는다", s: 'love'}
+                ]
+            },
+            {
+                q: "6. '돈' 또는 '계좌' 관련 키워드가 검색되는가?",
+                o: [
+                    {t: "더치페이 정산 내역뿐이다", s: 'norm'},
+                    {t: "그가 나에게 빌려달라는 내용", s: 'lie'},
+                    {t: "내가 그에게 용돈 주는 내용", s: 'apathy'},
+                    {t: "서로 맛있는 거 사주겠다는 내용", s: 'love'}
+                ]
+            },
+            {
+                q: "7. 그가 답변 없이 사라지는(읽씹/안읽씹) 평균 시간은?",
+                o: [
+                    {t: "칼답이거나 10분 이내", s: 'love'},
+                    {t: "1~2시간 정도", s: 'norm'},
+                    {t: "반나절 이상 (6시간+)", s: 'apathy'},
+                    {t: "하루를 넘기기도 한다", s: 'apathy'}
+                ]
+            },
+            {
+                q: "8. 대화의 주도권(선톡)은 누가 쥐고 있는가?",
+                o: [
+                    {t: "주로 내가 먼저 보낸다", s: 'apathy'},
+                    {t: "그가 먼저 보낼 때가 많다", s: 'love'},
+                    {t: "비슷비슷하다", s: 'norm'},
+                    {t: "용건 있을 때만 보낸다", s: 'apathy'}
+                ]
+            },
+            {
+                q: "9. '어디야'를 검색했을 때 그의 반응은?",
+                o: [
+                    {t: "바로 사진 찍어서 보낸다", s: 'love'},
+                    {t: "말로만 설명한다", s: 'norm'},
+                    {t: "왜 묻냐고 짜증 낸다", s: 'lie'},
+                    {t: "씹고 다른 이야기 한다", s: 'lie'}
+                ]
+            },
+            {
+                q: "10. 이 채팅방을 다시 정주행했을 때 드는 느낌은?",
+                o: [
+                    {t: "달달하고 행복하다", s: 'love'},
+                    {t: "건조하고 사무적이다", s: 'apathy'},
+                    {t: "내가 눈치 보는 게 느껴진다", s: 'apathy'},
+                    {t: "뭔가 숨기는 게 있는 것 같다", s: 'lie'}
+                ]
+            }
+        ];
+
+        let idx = 0;
+        let scores = { love:0, apathy:0, lie:0, norm:0 };
+
+        function startScan(){
+            document.getElementById('screen-intro').style.display='none';
+            document.getElementById('screen-quiz').style.display='block';
+            showQ();
+        }
+
+        function showQ(){
+            if(idx >= qData.length) { showResult(); return; }
+            document.getElementById('q-text').innerText = qData[idx].q;
+            document.getElementById('progressBar').style.width = ((idx+1)/qData.length)*100 + "%";
+            
+            let area = document.getElementById('opt-container');
+            area.innerHTML = "";
+            
+            qData[idx].o.forEach(opt => {
+                let btn = document.createElement('button');
+                btn.className = 'cmd-btn';
+                btn.innerText = opt.t;
+                btn.onclick = function(){ scores[opt.s]++; idx++; showQ(); };
+                area.appendChild(btn);
+            });
+        }
+
+        function showResult(){
+            document.getElementById('screen-quiz').style.display='none';
+            document.getElementById('screen-result').style.display='block';
+            
+            let total = 10;
+            let pApathy = (scores.apathy / total) * 100;
+            let pLie = (scores.lie / total) * 100;
+            let pLove = (scores.love / total) * 100;
+            
+            // Adjust visualization exaggeration
+            document.getElementById('score-apathy').innerText = (pApathy*1.5 > 100 ? 99 : Math.round(pApathy*1.5)) + "%";
+            document.getElementById('bar-apathy').style.width = (pApathy*1.5) + "%";
+            
+            document.getElementById('score-lie').innerText = (pLie*1.5 > 100 ? 99 : Math.round(pLie*1.5)) + "%";
+            document.getElementById('bar-lie').style.width = (pLie*1.5) + "%";
+
+            document.getElementById('score-love').innerText = Math.round(pLove) + "%";
+            document.getElementById('bar-love').style.width = pLove + "%";
+
+            let type = "";
+            let desc = "";
+
+            if(scores.lie >= 3) {
+                type = "⚠ TYPE: RED ALERT (위험 신호 감지)";
+                desc = "데이터는 거짓말을 하지 않습니다. '미안, 바빠, 어디야'에 대한 회피 반응이 너무 많습니다. 그는 무언가 숨기고 있거나, 당신을 속이는 것에 죄책감이 무뎌진 상태입니다. 채팅방 돋보기로 특정 날짜의 알리바이를 체크해보세요.";
+            } else if(scores.apathy >= 4) {
+                type = "⚠ TYPE: DISCONNECTED (감정 로그 없음)";
+                desc = "채팅방에서 당신 혼자 떠들고 있습니다. 'ㅋㅋㅋ'의 불균형, 잦은 읽씹은 그가 이 관계를 '노동'이나 '의무'로 느끼고 있다는 증거입니다. 당신은 연인이 아니라 '심심풀이 땅콩'일 수도 있습니다.";
+            } else {
+                type = "✔ TYPE: SECURE CONNECTION (안전함)";
+                desc = "축하합니다. 데이터상으로 매우 건강한 관계입니다. 사소한 다툼은 있겠지만, 기본적으로 신뢰와 애정이 바탕이 된 대화 패턴을 보입니다. 의심을 거두고 사랑하셔도 좋습니다.";
+            }
+
+            document.getElementById('r-type').innerText = type;
+            document.getElementById('r-desc').innerText = desc;
+        }
+    </script>
+</body>
+</html>
